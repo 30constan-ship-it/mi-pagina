@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viaje a Madeira SPA Definitivo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poppins:wght@400;600;700&display=swap');
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#111; color:#eee; font-family:'Poppins', sans-serif; scroll-behavior:smooth; transition: background 0.5s, color 0.5s; }
+nav { position:fixed; top:0; width:100%; background:#ff007f; display:flex; justify-content:space-around; padding:1em; z-index:1000; transition: background 0.5s; }
+nav a { color:#fff; text-decoration:none; font-weight:bold; font-family:'Poppins', sans-serif; transition: color 0.3s; }
+nav a:hover { color:#0ff; }
+section { min-height:100vh; padding:120px 20px 20px 20px; transition: background 0.5s; }
+#home { display:flex; flex-direction:column; justify-content:center; align-items:center; background:#111; }
+h1 { font-size:3em; margin-bottom:0.5em; color:#ff007f; text-shadow: 0 0 15px #ff00ff, 0 0 30px #ff007f; font-family:'Press Start 2P', cursive; }
+h2 { color:#ff4081; margin-top:20px; font-family:'Poppins', sans-serif; }
+.countdown { font-size:5em; margin-top:1em; color:#0ff; text-shadow:0 0 10px #0ff,0 0 20px #0ff,0 0 30px #0ff; animation: neonPulse 1.5s infinite alternate; font-family:'Press Start 2P', cursive; }
+@keyframes neonPulse { 0%{text-shadow:0 0 5px #0ff,0 0 10px #0ff,0 0 20px #0ff;} 50%{text-shadow:0 0 20px #0ff,0 0 40px #0ff,0 0 60px #0ff;} 100%{text-shadow:0 0 5px #0ff,0 0 10px #0ff,0 0 20px #0ff;} }
+
+#map { height:80vh; width:100%; margin:20px 0; border-radius:10px; overflow:hidden; }
+.list-item { margin:15px 0; padding:10px; background:#222; border-left:5px solid #ff007f; display:flex; justify-content:space-between; align-items:center; transition: transform 0.3s, box-shadow 0.3s, background 0.3s; opacity:0; transform: translateY(20px);}
+.list-item:hover { transform: translateY(-5px); box-shadow:0 6px 20px rgba(255,0,255,0.3); background:#333; }
+.list-content { flex:1; display:flex; flex-direction:column; }
+.list-item button { padding:5px 10px; border:none; background:#ff007f; color:white; border-radius:5px; cursor:pointer; transition: background 0.3s, transform 0.3s; }
+.list-item button:hover { background:#ff00ff; transform: scale(1.05); }
+#nightMode { position:fixed; bottom:20px; right:20px; padding:10px 15px; background:#ff007f; color:#fff; border:none; border-radius:50px; cursor:pointer; z-index:1000; font-family:'Poppins', sans-serif;}
+#nightMode:hover { background:#ff00ff; }
+body.night { background:#111; color:#eee; }
+nav.night { background:#222; }
+.list-item.night { background:#333; color:#fff; }
+</style>
+</head>
+<body>
+
+<nav id="menu">
+  <a href="#home">Inicio</a>
+  <a href="#itinerario">Itinerario</a>
+  <a href="#mapa">Mapa</a>
+  <a href="#restaurantes">Restaurantes</a>
+</nav>
+
+<section id="home">
+  <h1>¡Viaje a Madeira!</h1>
+  <div class="countdown" id="countdown">Cargando...</div>
+</section>
+
+<section id="itinerario">
+  <h1>Itinerario</h1>
+  <div id="days"></div>
+</section>
+
+<section id="mapa">
+  <h1>Mapa Interactivo</h1>
+  <div id="map"></div>
+</section>
+
+<section id="restaurantes">
+  <h1>Restaurantes y Bares</h1>
+  <div id="restaurants"></div>
+</section>
+
+<button id="nightMode">🌙</button>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"></script>
+
+<script>
+// CUENTA ATRÁS NEÓN
+const countdownEl = document.getElementById('countdown');
+const targetDate = new Date('2026-01-24T06:01:00+01:00');
+function updateCountdown() {
+  const now = new Date();
+  const diff = targetDate - now;
+  if(diff<=0){ countdownEl.innerHTML="¡Hora de volar a Madeira!"; clearInterval(interval); return; }
+  const days=Math.floor(diff/(1000*60*60*24));
+  const hours=Math.floor((diff/(1000*60*60))%24);
+  const minutes=Math.floor((diff/(1000*60))%60);
+  const seconds=Math.floor((diff/1000)%60);
+  countdownEl.innerHTML=`${days}d ${hours}h ${minutes}m ${seconds}s`;
+}
+const interval=setInterval(updateCountdown,1000);
+updateCountdown();
+
+// ITINERARIO COMPLETO SIN IMÁGENES
+const daysData = [
+  // Día 1
+  {title:"DÍA 1 · VIERNES 24 Funchal", activities:[
+    {time:"15:00", name:"Llegada → Check-in"},
+    {time:"16:00 – 18:00", name:"Rua Santa Maria", link:"https://maps.google.com/?q=Rua+Santa+Maria"},
+    {time:"16:00 – 18:00", name:"Mercado dos Lavradores", link:"https://maps.google.com/?q=Mercado+dos+Lavradores"},
+    {time:"18:00 – 19:00", name:"CR7 Museum", link:"https://maps.google.com/?q=CR7+Museum"},
+    {time:"19:00 – 20:30", name:"Cena local: Bolo do Caco / 100 Montaditos"}
+  ]},
+  // Día 2
+  {title:"DÍA 2 · SÁBADO 25 Monte + Mar", activities:[
+    {time:"09:00 – 12:30", name:"Monte Palace Tropical Garden", link:"https://maps.google.com/?q=Monte+Palace+Tropical+Garden"},
+    {time:"12:30 – 13:30", name:"Almuerzo en Monte"},
+    {time:"14:00 – 17:00", name:"Catamarán delfines y ballenas", link:"https://maps.google.com/?q=Marina+do+Funchal"},
+    {time:"14:00 – 17:00", name:"PLAN B: Paseo Doca do Cavacas / Lido", link:"https://maps.google.com/?q=Doca+do+Cavacas"},
+    {time:"17:30 – 18:30", name:"Paseo por Puerto Funchal / atardecer"},
+    {time:"20:00", name:"Cena"}
+  ]},
+  // Día 3
+  {title:"DÍA 3 · DOMINGO 26 Oeste – Costa + miradores", activities:[
+    {time:"08:30 – 10:00", name:"Cascata dos Anjos", link:"https://maps.google.com/?q=32.7359,-17.1115"},
+    {time:"10:15 – 11:00", name:"Jardim do Mar", link:"https://maps.google.com/?q=32.6968,-17.1960"},
+    {time:"11:15 – 12:15", name:"Playa Calheta", link:"https://maps.google.com/?q=32.7291,-17.1835"},
+    {time:"12:30 – 13:30", name:"Almuerzo local"},
+    {time:"14:00 – 14:45", name:"Faro Ponta do Pargo", link:"https://maps.google.com/?q=32.8000,-17.2500"},
+    {time:"15:00 – 16:00", name:"Miradouro da Rocha da Noiva", link:"https://maps.google.com/?q=32.8162,-17.0952"},
+    {time:"16:15 – 17:00", name:"Espaço Infinito / Miradouro do Guindaste", link:"https://maps.google.com/?q=32.7550,-17.0610"},
+    {time:"17:30 – 18:30", name:"Regreso a Funchal"}
+  ]},
+  // Día 4
+  {title:"DÍA 4 · LUNES 27 Norte + Pico do Areeiro", activities:[
+    {time:"08:30 – 10:00", name:"Pico do Areeiro", link:"https://maps.google.com/?q=32.7352,-16.9273"},
+    {time:"10:30 – 11:30", name:"Miradouro Véu da Noiva", link:"https://maps.google.com/?q=32.8162,-17.0952"},
+    {time:"11:45 – 12:30", name:"Miradouro São Cristóvão", link:"https://maps.google.com/?q=32.8178,-17.0410"},
+    {time:"12:45 – 13:45", name:"Almuerzo / café en Seixal", link:"https://maps.google.com/?q=32.8166,-17.1000"},
+    {time:"14:00 – 16:00", name:"Levada dos Balcões", link:"https://maps.google.com/?q=32.7728,-16.9617"},
+    {time:"16:30 – 17:30", name:"Santana (casitas típicas)", link:"https://maps.google.com/?q=32.7951,-16.8547"}
+  ]},
+  // Día 5
+  {title:"DÍA 5 · MARTES 28 Este – Ponta de São Lourenço + Machico", activities:[
+    {time:"09:00 – 13:00", name:"Ponta de São Lourenço", link:"https://maps.google.com/?q=32.7579,-16.6893"},
+    {time:"13:15 – 14:15", name:"Almuerzo en Machico", link:"https://maps.google.com/?q=32.6963,-16.7755"},
+    {time:"14:15 – 15:15", name:"Playa Machico", link:"https://maps.google.com/?q=32.6935,-16.7739"},
+    {time:"15:30 – 16:30", name:"Miradouro do Pináculo", link:"https://maps.google.com/?q=32.7630,-16.7088"}
+  ]},
+  // Día 6
+  {title:"DÍA 6 · MIÉRCOLES 29 Noroeste – Porto Moniz + Miradouro Achadas da Cruz", activities:[
+    {time:"08:30 – 10:30", name:"Porto Moniz", link:"https://maps.google.com/?q=32.8662,-17.1602"},
+    {time:"10:30 – 12:00", name:"Piscinas naturales Porto Moniz", link:"https://maps.google.com/?q=32.8662,-17.1602"},
+    {time:"12:00 – 12:30", name:"Miradouro do Teleférico das Achadas da Cruz", link:"https://maps.google.com/?q=32.8731,-17.2086"},
+    {time:"12:30 – 13:30", name:"Almuerzo en Porto Moniz"},
+    {time:"13:30 – 15:30", name:"Miradores locales / pequeña caminata en Ribeira da Janela", link:"https://maps.google.com/?q=32.8218,-17.2468"},
+    {time:"15:30 – 16:30", name:"Regreso a Funchal"}
+  ]},
+  // Día 7
+  {title:"DÍA 7 · JUEVES 30 Sur – Joyas locales cerca de Funchal", activities:[
+    {time:"08:30 – 09:15", name:"Porto da Cruz", link:"https://maps.google.com/?q=32.7587,-16.8712"},
+    {time:"10:00 – 10:25", name:"Espaço Infinito / Miradouro do Guindaste", link:"https://maps.google.com/?q=32.7550,-17.0610"},
+    {time:"10:25 – 11:15", name:"Praia da Laje / Praia do Porto da Cruz"},
+    {time:"11:15 – 11:45", name:"Almuerzo / snack local"},
+    {time:"11:45 – 12:15", name:"Jardim do Mar", link:"https://maps.google.com/?q=32.6968,-17.1960"},
+    {time:"13:00 – 14:00", name:"Mini paseo por Câmara de Lobos + miradores cercanos", link:"https://maps.google.com/?q=32.6564,-17.0322"},
+    {time:"14:00 – 15:30", name:"Lido / paseo marítimo Funchal", link:"https://maps.google.com/?q=32.6493,-16.9180"},
+    {time:"15:30 – 16:30", name:"Últimas compras o café"},
+    {time:"16:30 – 18:00", name:"Devolución coche"},
+    {time:"20:00", name:"Cena despedida"}
+  ]},
+  // Día 8
+  {title:"DÍA 8 · VIERNES 31 Salida", activities:[
+    {time:"08:30", name:"Salida hacia aeropuerto", link:"https://maps.google.com/?q=32.6912,-16.7746"},
+    {time:"12:00", name:"Vuelo", link:"https://maps.google.com/?q=32.6912,-16.7746"}
+  ]}
+];
+
+// RENDER ITINERARIO
+const daysContainer = document.getElementById('days');
+daysData.forEach(day=>{
+  const div = document.createElement('div');
+  div.innerHTML = `<h2>${day.title}</h2>` + day.activities.map(a=>`
+    <div class="list-item">
+      <div class="list-content"><strong>${a.time} - ${a.name}</strong></div>
+      ${a.link?`<button onclick="window.open('${a.link}','_blank')">Ver Mapa</button>`:''}
+    </div>
+  `).join('');
+  daysContainer.appendChild(div);
+});
+
+// MAPA LEAFLET
+const map = L.map('map').setView([32.6669,-16.9241],11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+
+// TODAS LAS UBICACIONES Y RESTAURANTES
+const locations = [
+  {name:"Rua Santa Maria", coords:[32.646,-16.908], link:"https://maps.google.com/?q=Rua+Santa+Maria"},
+  {name:"Mercado dos Lavradores", coords:[32.648,-16.906], link:"https://maps.google.com/?q=Mercado+dos+Lavradores"},
+  {name:"CR7 Museum", coords:[32.648,-16.908], link:"https://maps.google.com/?q=CR7+Museum"},
+  {name:"Monte Palace Tropical Garden", coords:[32.735,-16.908], link:"https://maps.google.com/?q=Monte+Palace+Tropical+Garden"},
+  {name:"Cascata dos Anjos", coords:[32.7359,-17.1115], link:"https://maps.google.com/?q=32.7359,-17.1115"},
+  {name:"Jardim do Mar", coords:[32.6968,-17.1960], link:"https://maps.google.com/?q=32.6968,-17.1960"},
+  {name:"Playa Calheta", coords:[32.7291,-17.1835], link:"https://maps.google.com/?q=32.7291,-17.1835"},
+  {name:"Faro Ponta do Pargo", coords:[32.8000,-17.2500], link:"https://maps.google.com/?q=32.8000,-17.2500"},
+  {name:"Miradouro da Rocha da Noiva", coords:[32.8162,-17.0952], link:"https://maps.google.com/?q=32.8162,-17.0952"},
+  {name:"Espaço Infinito / Miradouro do Guindaste", coords:[32.7550,-17.0610], link:"https://maps.google.com/?q=32.7550,-17.0610"},
+  {name:"Pico do Areeiro", coords:[32.7352,-16.9273], link:"https://maps.google.com/?q=32.7352,-16.9273"},
+  {name:"Miradouro Véu da Noiva", coords:[32.8162,-17.0952], link:"https://maps.google.com/?q=32.8162,-17.0952"},
+  {name:"Miradouro São Cristóvão", coords:[32.8178,-17.0410], link:"https://maps.google.com/?q=32.8178,-17.0410"},
+  {name:"Seixal", coords:[32.8166,-17.1000], link:"https://maps.google.com/?q=32.8166,-17.1000"},
+  {name:"Levada dos Balcões", coords:[32.7728,-16.9617], link:"https://maps.google.com/?q=32.7728,-16.9617"},
+  {name:"Santana", coords:[32.7951,-16.8547], link:"https://maps.google.com/?q=32.7951,-16.8547"},
+  {name:"Ponta de São Lourenço", coords:[32.7579,-16.6893], link:"https://maps.google.com/?q=32.7579,-16.6893"},
+  {name:"Machico", coords:[32.6963,-16.7755], link:"https://maps.google.com/?q=32.6963,-16.7755"},
+  {name:"Porto Moniz", coords:[32.8662,-17.1602], link:"https://maps.google.com/?q=32.8662,-17.1602"},
+  {name:"Piscinas Naturales Porto Moniz", coords:[32.8662,-17.1602], link:"https://maps.google.com/?q=32.8662,-17.1602"},
+  {name:"Achadas da Cruz", coords:[32.8731,-17.2086], link:"https://maps.google.com/?q=32.8731,-17.2086"},
+  {name:"Ribeira da Janela", coords:[32.8218,-17.2468], link:"https://maps.google.com/?q=32.8218,-17.2468"},
+  {name:"Porto da Cruz", coords:[32.7587,-16.8712], link:"https://maps.google.com/?q=32.7587,-16.8712"},
+  {name:"Câmara de Lobos", coords:[32.6564,-17.0322], link:"https://maps.google.com/?q=32.6564,-17.0322"},
+  {name:"Lido Funchal", coords:[32.6493,-16.9180], link:"https://maps.google.com/?q=32.6493,-16.9180"},
+  {name:"Aeropuerto Funchal", coords:[32.6912,-16.7746], link:"https://maps.google.com/?q=32.6912,-16.7746"}
+];
+
+// RESTAURANTES (30)
+const restaurantsData = [
+  {name:"Il Gallo D'Oro", link:"https://maps.google.com/?q=32.648,-16.908"},
+  {name:"Restaurante Casal da Penha", link:"https://maps.google.com/?q=32.650,-16.910"},
+  {name:"Restaurante Alta Vista", link:"https://maps.google.com/?q=32.650,-16.915"},
+  {name:"Restaurante Desarma", link:"https://maps.google.com/?q=32.647,-16.907"},
+  {name:"Dona Nina Restaurante", link:"https://maps.google.com/?q=32.645,-16.906"},
+  {name:"Taberna Madeira", link:"https://maps.google.com/?q=32.649,-16.909"},
+  {name:"Bistrot Des Anges", link:"https://maps.google.com/?q=32.646,-16.912"},
+  {name:"Olivia", link:"https://maps.google.com/?q=32.644,-16.905"},
+  {name:"MadMarket Restaurante", link:"https://maps.google.com/?q=32.648,-16.906"},
+  {name:"Kampo by Chef Julio Pereira", link:"https://maps.google.com/?q=32.647,-16.907"},
+  {name:"5 Sentidos - Funchal", link:"https://maps.google.com/?q=32.648,-16.908"},
+  {name:"Jaket Restaurante", link:"https://maps.google.com/?q=32.650,-16.910"},
+  {name:"Window to Asia", link:"https://maps.google.com/?q=32.646,-16.906"},
+  {name:"TERRA - Food Concept", link:"https://maps.google.com/?q=32.647,-16.907"},
+  {name:"Ristorante Villa Cipriani", link:"https://maps.google.com/?q=32.645,-16.905"},
+  {name:"Avista Restaurant", link:"https://maps.google.com/?q=32.649,-16.908"},
+  {name:"A Bica", link:"https://maps.google.com/?q=32.646,-16.907"},
+  {name:"Restaurante Informal", link:"https://maps.google.com/?q=32.648,-16.909"},
+  {name:"Restaurante Goya", link:"https://maps.google.com/?q=32.647,-16.906"},
+  {name:"Laranjinha", link:"https://maps.google.com/?q=32.645,-16.908"},
+  {name:"Bar Madeira", link:"https://maps.google.com/?q=32.648,-16.907"},
+  {name:"Flair Spot Bar", link:"https://maps.google.com/?q=32.646,-16.906"},
+  {name:"VanScape GastroBar", link:"https://maps.google.com/?q=32.649,-16.905"},
+  {name:"Revolucion Cocktail Bar", link:"https://maps.google.com/?q=32.650,-16.906"},
+  {name:"Poncha Tavern", link:"https://maps.google.com/?q=32.647,-16.908"},
+  {name:"Hole in One", link:"https://maps.google.com/?q=32.646,-16.907"},
+  {name:"Beer Garden restaurant", link:"https://maps.google.com/?q=32.648,-16.908"},
+  {name:"FugaCidade", link:"https://maps.google.com/?q=32.649,-16.909"},
+  {name:"Madeira Bar Lounge", link:"https://maps.google.com/?q=32.650,-16.910"},
+  {name:"Sky Bar Funchal", link:"https://maps.google.com/?q=32.651,-16.911"}
+];
+
+// Render restaurantes
+const restaurantsContainer = document.getElementById('restaurants');
+restaurantsData.forEach(r=>{
+  const div = document.createElement('div'); 
+  div.className='list-item'; 
+  div.innerHTML=`${r.name} <button onclick="window.open('${r.link}','_blank')">Ver Mapa</button>`;
+  restaurantsContainer.appendChild(div);
+});
+
+// Añadir markers
+locations.concat(restaurantsData.map(r=>({name:r.name, coords:[32.648,-16.908], link:r.link})))
+.forEach(loc=>{
+  const marker = L.marker(loc.coords).addTo(map);
+  marker.bindPopup(`<b>${loc.name}</b><br><a href="${loc.link}" target="_blank">Ver en Google Maps</a>`);
+});
+
+// MODO NOCHE
+const nightBtn = document.getElementById('nightMode');
+nightBtn.addEventListener('click', ()=>{
+  document.body.classList.toggle('night');
+  document.querySelectorAll('nav').forEach(nav=>nav.classList.toggle('night'));
+  document.querySelectorAll('.list-item').forEach(li=>li.classList.toggle('night'));
+  document.querySelectorAll('#home').forEach(s=>s.classList.toggle('night'));
+});
+
+// Animaciones GSAP
+gsap.utils.toArray('.list-item').forEach((el,i)=>{
+  gsap.to(el,{opacity:1,y:0,duration:1,delay:i*0.05,scrollTrigger:{trigger:el,start:'top 80%'}});
+});
+</script>
+</body>
+</html>
+
